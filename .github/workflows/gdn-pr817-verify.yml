@@ -1,0 +1,23 @@
+name: GDN PR817 isolated verification
+on:
+  push:
+    branches: [gdn-verify/pr817-20261207]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 46152dfd2a1241a664e8f488ee74fd0dcf23eccf
+          persist-credentials: false
+      - name: Verify candidate identity
+        run: test "$(git rev-parse HEAD)" = "46152dfd2a1241a664e8f488ee74fd0dcf23eccf"
+      - name: Configure
+        run: cmake -S . -B build -DBUILD_EXAMPLES=OFF -DBUILD_TESTING=ON -DCMAKE_CXX_STANDARD=11 -DCMAKE_CXX_STANDARD_REQUIRED=ON -DCAN_DRIVER=SocketCAN -DCMAKE_BUILD_TYPE=Debug
+      - name: Build
+        run: cmake --build build --parallel 4
+      - name: Full regression suite
+        run: ctest --test-dir build --output-on-failure
